@@ -6,7 +6,7 @@ import Badge from '../components/Badge';
 import { Notice } from '../components/Form';
 import PrescriptionDetail from './PrescriptionDetail';
 import { useDispensingQueue, useVerifications } from '../query/dispensingQueries';
-import { VERIFICATION_STATUSES, BLOCKING_STATUSES } from '../api/verification';
+import { VERIFICATION_STATUSES } from '../api/verification';
 import { rowFlags, medicineSummary } from '../api/queueViews';
 import { THEME, statusStyle } from '../constants/theme';
 

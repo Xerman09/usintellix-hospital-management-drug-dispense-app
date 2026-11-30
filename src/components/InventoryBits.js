@@ -77,7 +77,7 @@ function Chip({ label, active, onPress, disabled }) {
  */
 export function SearchPick({ label, items, value, onChange, error, placeholder = 'Type to search', describe, max = 8 }) {
   const [q, setQ] = useState('');
-  const list = Array.isArray(items) ? items : [];
+  const list = useMemo(() => (Array.isArray(items) ? items : []), [items]);
   const chosen = list.find((i) => String(i.id) === String(value));
 
   const matches = useMemo(() => {

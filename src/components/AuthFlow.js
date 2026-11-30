@@ -50,17 +50,22 @@ export default function AuthFlow({ mode = 'login', lockedUsername = '', onAuthen
    * cooldown ticks in seconds and the lockout in minutes, and one interval
    * serving both would run the lockout down sixty times too fast.
    */
-  useEffect(() => {
-    if (resendIn <= 0) return undefined;
-    const t = setInterval(() => setResendIn((s) => (s > 0 ? s - 1 : 0)), 1000);
-    return () => clearInterval(t);
-  }, [resendIn > 0]);
+  // Keyed on whether each countdown is running, not on its value, so the
+  // interval is set up once per countdown instead of on every tick.
+  const resendRunning = resendIn > 0;
+  const lockRunning = lockRemaining > 0;
 
   useEffect(() => {
-    if (lockRemaining <= 0) return undefined;
+    if (!resendRunning) return undefined;
+    const t = setInterval(() => setResendIn((s) => (s > 0 ? s - 1 : 0)), 1000);
+    return () => clearInterval(t);
+  }, [resendRunning]);
+
+  useEffect(() => {
+    if (!lockRunning) return undefined;
     const t = setInterval(() => setLockRemaining((m) => (m > 0 ? m - 1 : 0)), 60000);
     return () => clearInterval(t);
-  }, [lockRemaining > 0]);
+  }, [lockRunning]);
 
   const resetPasswordFields = () => {
     setCurrentPassword('');
@@ -152,7 +157,7 @@ export default function AuthFlow({ mode = 'login', lockedUsername = '', onAuthen
     setNotice(null);
     try {
       applyFlow((await fn()).flow);
-    } catch (e) {
+    } catch {
       // apiRequest resolves rather than throws, so this is a genuine bug or an
       // unexpected shape. Never leave the pharmacist on a dead spinner.
       if (mounted.current) {

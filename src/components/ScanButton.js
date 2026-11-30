@@ -124,7 +124,7 @@ export default function ScanButton({
         onAccept?.(next, code, source);
         setOpen(false);
       }
-    } catch (e) {
+    } catch {
       if (mine !== attempt.current) return;
       const failed = {
         severity: SEVERITY.STOP,

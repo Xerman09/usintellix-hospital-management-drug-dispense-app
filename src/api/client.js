@@ -124,7 +124,7 @@ function messageForKind(kind, fallback) {
 export async function loadSession() {
   try {
     sessionCookie = (await SecureStore.getItemAsync(COOKIE_KEY)) || '';
-  } catch (e) {
+  } catch {
     // Secure storage is unavailable (e.g. a preview build). Carry on with an
     // in-memory session rather than refusing to start.
     sessionCookie = '';
@@ -140,7 +140,7 @@ async function persistCookie(cookie) {
     } else {
       await SecureStore.deleteItemAsync(COOKIE_KEY);
     }
-  } catch (e) {
+  } catch {
     // Non-fatal: the session still works for this run.
   }
 }
@@ -212,7 +212,7 @@ export async function apiRequest(endpoint, options = {}) {
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-  } catch (error) {
+  } catch {
     finish();
     const kind = controller.signal.aborted ? 'timeout' : 'network';
     return { ok: false, data: null, payload: {}, message: messageForKind(kind), errorKind: kind, httpStatus: 0 };
@@ -238,7 +238,7 @@ export async function apiRequest(endpoint, options = {}) {
   let raw;
   try {
     raw = await response.text();
-  } catch (error) {
+  } catch {
     finish();
     const kind = controller.signal.aborted ? 'timeout' : 'network';
     return {
@@ -255,7 +255,7 @@ export async function apiRequest(endpoint, options = {}) {
   if (raw) {
     try {
       payload = JSON.parse(raw);
-    } catch (e) {
+    } catch {
       return {
         ok: false,
         data: null,

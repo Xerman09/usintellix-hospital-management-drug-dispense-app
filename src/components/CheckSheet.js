@@ -45,6 +45,8 @@ export default function CheckSheet({ visible, entry, items, preparerUser, curren
   const [done, setDone] = useState(false);
 
   const check = useCheckDispense();
+  // Bound once per mutation observer, so stable across renders.
+  const { reset: resetCheck } = check;
   const status = checkability(entry);
   const route = status.route;
 
@@ -61,8 +63,8 @@ export default function CheckSheet({ visible, entry, items, preparerUser, curren
     setStage('credentials');
     setAuthNotice(null);
     setDone(false);
-    check.reset();
-  }, [visible, entry?.id]);
+    resetCheck();
+  }, [visible, entry?.id, resetCheck]);
 
   // The checker's session must also end when the sheet goes away WITHOUT
   // close(): the idle lock, a 401 or a sign-out unmounts AppShell (and this
@@ -161,7 +163,7 @@ export default function CheckSheet({ visible, entry, items, preparerUser, curren
       });
       setDone(true);
       await CheckerService.signOut();
-    } catch (e) {
+    } catch {
       // The sheet keeps the server's message and stays open.
     }
   };

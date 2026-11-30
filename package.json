@@ -9,7 +9,7 @@
     "build:apk:eas": "eas build -p android --profile preview",
     "build:apk": "cd android && gradlew assembleRelease",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.mjs\"",
-    "lint": "expo lint"
+    "lint": "expo lint -- --max-warnings 0"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

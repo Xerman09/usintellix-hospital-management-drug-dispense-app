@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Text, Pressable, StyleSheet } from 'react-native';
 import { ping } from '../api/client';
 import { CONFIG, isInsecureTransport } from '../constants/config';
 import { THEME } from '../constants/theme';

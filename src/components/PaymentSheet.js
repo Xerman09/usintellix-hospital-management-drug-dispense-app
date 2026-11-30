@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Modal, ScrollView, Pressable, StyleSheet } from 'react-native';
 import NumPad from './NumPad';
 import { Field, PrimaryButton, SecondaryButton, Notice } from './Form';
@@ -29,18 +29,29 @@ export default function PaymentSheet({ visible, entry, patientName, onClose, onP
 
   const methods = options?.payment_methods || [];
   const state = payability(entry);
+  const { reset: resetPay } = pay;
+
+  // The balance as of the latest render, read by the open effect below. That
+  // effect must run only when the sheet opens or the dispensing changes: if it
+  // also re-ran whenever the balance changed, the refetch after a payment would
+  // clear the success view and re-fill the form.
+  const latestState = useRef(state);
+  useEffect(() => {
+    latestState.current = state;
+  });
 
   useEffect(() => {
     if (!visible) return;
     // Pre-filled with the whole balance: paying it off in one go is the normal
     // case, and making the pharmacist type a figure they did not choose invites
     // a typo on a money field.
-    setAmount(state.payable && state.balance > 0 ? String(state.balance) : '');
+    const { payable, balance } = latestState.current;
+    setAmount(payable && balance > 0 ? String(balance) : '');
     setMethod(null);
     setReference('');
     setResult(null);
-    pay.reset();
-  }, [visible, entry?.id]);
+    resetPay();
+  }, [visible, entry?.id, resetPay]);
 
   const check = validatePayment({ amount, method, reference }, entry, methods);
 
@@ -54,7 +65,7 @@ export default function PaymentSheet({ visible, entry, patientName, onClose, onP
       });
       setResult(data);
       onPaid?.(data);
-    } catch (e) {
+    } catch {
       // The sheet shows the server's refusal and stays open.
     }
   };

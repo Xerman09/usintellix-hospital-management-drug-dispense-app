@@ -278,7 +278,7 @@ export default function PrescriptionDetail({ prescriptionId }) {
           try {
             await voidDispense.mutateAsync({ dispenseId: voiding.id, reason, prescriptionId });
             setVoiding(null);
-          } catch (e) {
+          } catch {
             // The prompt shows the server's refusal and stays open.
           }
         }}
@@ -300,7 +300,7 @@ export default function PrescriptionDetail({ prescriptionId }) {
               prescriptionId,
             });
             setRequestingRefill(null);
-          } catch (e) {
+          } catch {
             // Stays open with the server's message.
           }
         }}
@@ -318,7 +318,7 @@ export default function PrescriptionDetail({ prescriptionId }) {
           try {
             await declineRefill.mutateAsync({ requestId: decliningRefill.id, reason, prescriptionId });
             setDecliningRefill(null);
-          } catch (e) {
+          } catch {
             // Stays open with the server's message.
           }
         }}
@@ -336,7 +336,7 @@ export default function PrescriptionDetail({ prescriptionId }) {
           try {
             await closePrescription.mutateAsync({ prescriptionId, reason });
             setClosing(false);
-          } catch (e) {
+          } catch {
             // Stays open with the message.
           }
         }}

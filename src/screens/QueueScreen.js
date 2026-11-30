@@ -58,7 +58,6 @@ export default function QueueScreen() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
-  const [scanNotice, setScanNotice] = useState(null);
   const fromScan = useRef(false);
 
   // Debounce typing, so each keystroke is not a request.
@@ -69,7 +68,7 @@ export default function QueueScreen() {
 
   const { data, isLoading, isError, error, refetch, isFetching, dataUpdatedAt } = useDispensingQueue(view, query);
 
-  const rows = data?.rows || [];
+  const rows = useMemo(() => data?.rows || [], [data]);
   const counts = data?.counts;
 
   // Keep the selection honest: if the chosen slip is no longer in this view,
