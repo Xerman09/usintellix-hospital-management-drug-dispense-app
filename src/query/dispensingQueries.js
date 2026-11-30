@@ -63,9 +63,17 @@ export function useDispensingOptions() {
 function useDispensingWrite(fn) {
   const qc = useQueryClient();
 
-  const refresh = (prescriptionId) => {
+  // A dispense, void or close moves stock and money, not just the queue: the
+  // Stock tabs (lot quantities in the transfer and count options), the
+  // dashboard and reports, and any charge slip for the dispensing are stale
+  // too. Only the queue and the prescription used to be refreshed, so a
+  // transfer could be started from stock that had just been dispensed.
+  const refresh = (prescriptionId, dispenseId) => {
     qc.invalidateQueries({ queryKey: ['dispensing', 'queue'] });
     if (prescriptionId) qc.invalidateQueries({ queryKey: detailKey(prescriptionId) });
+    if (dispenseId) qc.invalidateQueries({ queryKey: slipKey(dispenseId) });
+    qc.invalidateQueries({ queryKey: ['inventory'] });
+    qc.invalidateQueries({ queryKey: ['pharmacy'] });
   };
 
   return useMutation({
@@ -80,7 +88,7 @@ function useDispensingWrite(fn) {
       }
       return res.data;
     },
-    onSettled: (_data, _err, vars) => refresh(vars?.prescriptionId),
+    onSettled: (_data, _err, vars) => refresh(vars?.prescriptionId, vars?.dispenseId),
   });
 }
 
