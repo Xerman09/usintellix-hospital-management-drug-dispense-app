@@ -18,8 +18,14 @@ import Constants from 'expo-constants';
 const API_PATH = '/ims/usintellix-hospital-management-system/backend/public';
 
 function resolveBaseUrl() {
+  // Must stay the plain `process.env.EXPO_PUBLIC_API_URL` member expression.
+  // babel-preset-expo only inlines EXPO_PUBLIC_* at build time when it is
+  // written exactly like this; the optional-chained `process.env?.X` it used to
+  // be was left as a runtime lookup, React Native's process.env has no such
+  // key, and an APK built with EXPO_PUBLIC_API_URL set still pointed at
+  // 10.0.2.2. tests/config.test.mjs guards it.
   const configured = Constants.expoConfig?.extra?.apiBaseUrl ||
-                     (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL);
+                     process.env.EXPO_PUBLIC_API_URL;
   if (configured) return String(configured).replace(/\/+$/, '');
 
   const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
