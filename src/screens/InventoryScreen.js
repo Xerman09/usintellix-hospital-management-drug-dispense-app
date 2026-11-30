@@ -41,7 +41,14 @@ const PANELS = {
 
 export default function InventoryScreen() {
   const [tab, setTab] = useState('receive');
-  const Panel = PANELS[tab];
+  // Tabs opened so far. Each panel is mounted the first time its tab is
+  // opened and then kept, hidden, while another tab is showing.
+  const [opened, setOpened] = useState(['receive']);
+
+  const open = (key) => {
+    setTab(key);
+    setOpened((prev) => (prev.includes(key) ? prev : [...prev, key]));
+  };
 
   return (
     <View style={styles.page}>
@@ -53,7 +60,7 @@ export default function InventoryScreen() {
             return (
               <Pressable
                 key={t.key}
-                onPress={() => setTab(t.key)}
+                onPress={() => open(t.key)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && !active && styles.tabPressed]}
@@ -64,11 +71,25 @@ export default function InventoryScreen() {
           })}
         </ScrollView>
       </View>
-      {/* key: switching tabs remounts the panel, so a half-typed receipt or
-          count never leaks into another tab's state. */}
-      <View style={styles.flex}>
-        <Panel key={tab} />
-      </View>
+      {/* Every panel is its own component instance, so state never leaks
+          between tabs. They are no longer remounted on each switch: that
+          silently threw away a half-filled receipt or count edits when the
+          pharmacist glanced at another tab. A hidden panel keeps its state
+          (display: none) and comes back exactly as it was left. */}
+      {TABS.filter((t) => opened.includes(t.key)).map((t) => {
+        const Panel = PANELS[t.key];
+        const active = t.key === tab;
+        return (
+          <View
+            key={t.key}
+            style={[styles.flex, !active && styles.hidden]}
+            accessibilityElementsHidden={!active}
+            importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
+          >
+            <Panel />
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -76,6 +97,7 @@ export default function InventoryScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: THEME.colors.pageBg },
   flex: { flex: 1 },
+  hidden: { display: 'none' },
   header: {
     paddingHorizontal: THEME.spacing.lg,
     paddingTop: THEME.spacing.md,
