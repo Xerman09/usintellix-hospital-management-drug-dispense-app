@@ -64,6 +64,17 @@ export default function CheckSheet({ visible, entry, items, preparerUser, curren
     check.reset();
   }, [visible, entry?.id]);
 
+  // The checker's session must also end when the sheet goes away WITHOUT
+  // close(): the idle lock, a 401 or a sign-out unmounts AppShell (and this
+  // sheet with it), which used to leave the checker's cookie in memory and
+  // their PHP session live. signOut() is a no-op when no checker signed in.
+  useEffect(() => {
+    if (!visible) return undefined;
+    return () => {
+      CheckerService.signOut();
+    };
+  }, [visible]);
+
   const close = async () => {
     await CheckerService.signOut();
     onClose?.();
