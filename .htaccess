@@ -1,0 +1,10 @@
+# This is a React Native project, not a website. It lives inside the XAMPP web
+# root only because the HMS does, and nothing in it is meant to be served over
+# HTTP: not the source, not fixtures/dev_fixtures.sql, and least of all .git.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+</IfModule>
