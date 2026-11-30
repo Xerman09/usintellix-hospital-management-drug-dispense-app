@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { record } from '../api/crashLog';
+import { record, redact } from '../api/crashLog';
 import { THEME } from '../constants/theme';
 
 /**
@@ -37,9 +37,9 @@ export default class ErrorBoundary extends React.Component {
       where: this.props.where || 'screen',
       fatal: false,
     });
-    // The component stack says which screen broke; it is already redacted by
-    // record() for anything that looks like an identifier.
-    crash.componentStack = String(info?.componentStack || '').split('\n').slice(0, 6).join('\n');
+    // The component stack says which screen broke. record() redacts only the
+    // message and stack it is given, so this is redacted here.
+    crash.componentStack = redact(String(info?.componentStack || '').split('\n').slice(0, 6).join('\n'));
     this.setState({ crash });
     this.props.onCrash?.(crash);
   }

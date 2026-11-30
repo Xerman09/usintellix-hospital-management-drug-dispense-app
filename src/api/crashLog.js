@@ -14,6 +14,11 @@
  *
  * It still redacts. Someone will photograph that screen and send it to IT over
  * a chat app, and the log should not be the thing that leaks a patient number.
+ * Redaction is pattern-based (see MASKS): identifiers, emails, phone numbers,
+ * session cookies and anything shaped like a person's name (two or more
+ * capitalised words) are masked. It is a best effort, not a guarantee -- free
+ * text that matches none of those shapes is kept -- so the Diagnostics screen
+ * is still for the pharmacy and IT, not for sending outside.
  *
  * In memory only: a crash report is for the shift it happened in. Persisting
  * it would mean storing PHI-adjacent text on a shared device for an indefinite
@@ -31,13 +36,26 @@ export const MAX_ENTRIES = 20;
  * prescription number was in the string is useful, knowing which one is not.
  */
 const MASKS = [
-  [/\bPAT-\d+/gi, 'PAT-••••'],
-  [/\bRX-\d{4}-\d+/gi, 'RX-••••'],
-  [/\bDSP-\d{4}-\d+/gi, 'DSP-••••'],
+  // Patient, prescription (any RX / RXV format) and dispensing numbers.
+  [/\bPAT-[\d-]+/gi, 'PAT-••••'],
+  [/\bRXV?-[A-Z\d-]*\d[A-Z\d-]*/gi, 'RX-••••'],
+  [/\bDSP-[\d-]+/gi, 'DSP-••••'],
   [/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g, '••••@••••'],
-  [/PHPSESSID=[^;\s]+/gi, 'PHPSESSID=••••'],
+  [/PHPSESSID(=|%3D)[^;\s&]+/gi, 'PHPSESSID=••••'],
+  // Phone numbers written with spaces, dots or dashes, which the digit-run
+  // rule below misses: 0917 123 4567, +63 917 123 4567, (02) 8123-4567.
+  [/(?:\+\d{1,3}[\s.-]?)?\(?\d{2,4}\)?[\s.-]\d{3,4}[\s.-]\d{4}\b/g, '••••'],
   // Any other run of six or more digits: patient numbers, phone numbers, IDs.
   [/\b\d{6,}\b/g, '••••'],
+  // A person's name: two or more capitalised words, allowing the lower-case
+  // particles of Filipino and Spanish surnames (de, del, dela, delos, y).
+  // Error text rarely looks like this; patient names nearly always do.
+  // Written with explicit Latin-1 ranges (not \p{L}) and without \b, which
+  // treats accented letters as word breaks, so María / José are covered too.
+  [
+    /(^|[^A-Za-zÀ-ÖØ-öø-ÿ'’])[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ'’]+(?:[ \t]+(?:(?:de|del|dela|delos|la|los|y|van|von)[ \t]+)*[A-ZÀ-ÖØ-Þ][a-zß-öø-ÿ'’]+)+(?![A-Za-zÀ-ÖØ-öø-ÿ])/g,
+    '$1•••• ••••',
+  ],
 ];
 
 /**
