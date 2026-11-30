@@ -13,7 +13,11 @@
  *     rather than hard-coded to 30 and 90 days
  */
 
-const iso = (d) => d.toISOString().slice(0, 10);
+import { isoDate } from './inventoryViews.js';
+
+// The device's LOCAL calendar date. toISOString() is UTC, so in Manila
+// (UTC+8) "Today" before 08:00 used to ask the server for yesterday.
+const iso = (d) => isoDate(d);
 
 /** Day offsets, so "today" is the device's today and ranges are inclusive. */
 export function rangeFor(preset, today = new Date()) {

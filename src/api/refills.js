@@ -1,7 +1,7 @@
 /**
  * Refill requests.
  *
- * Pure, no imports, so the rules can be tested directly. They mirror
+ * Pure (one import, a pure date helper), so the rules can be tested directly. They mirror
  * DispensingService::requestRefill() and declineRefill().
  *
  * The distinction that matters: a refill can be DISPENSED and a refill can be
@@ -16,6 +16,8 @@
  * period. Requesting additionally needs no request already waiting, because the
  * backend allows one pending request per medicine at a time.
  */
+
+import { isoDate } from './inventoryViews.js';
 
 /** Request states the backend sets. */
 export const REFILL_STATUS = {
@@ -32,7 +34,7 @@ export const REFILL_STATUS = {
  * @param {Object} detail the whole detail payload (for refill_until)
  * @returns {{can: boolean, reason: ?string}}
  */
-export function canRequestRefill(item, detail) {
+export function canRequestRefill(item, detail, now = new Date()) {
   if (!item) return { can: false, reason: null };
 
   if (!item.can_dispense) {
@@ -56,8 +58,10 @@ export function canRequestRefill(item, detail) {
     return { can: false, reason: 'This prescription has no refill period set.' };
   }
 
-  // Date-only comparison, as the backend does it (refill_until >= today).
-  const today = new Date().toISOString().slice(0, 10);
+  // Date-only comparison, as the backend does it (refill_until >= today),
+  // on the LOCAL date: toISOString() is UTC, which in Manila is still
+  // yesterday until 08:00, so a refill period that had ended was offered.
+  const today = isoDate(now);
   if (until < today) {
     return { can: false, reason: `The refill period ended on ${until}.` };
   }
