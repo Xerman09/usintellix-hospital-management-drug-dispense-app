@@ -80,10 +80,17 @@ export default function ScanButton({
   // Cameras fire the same barcode many times a second; one resolve per sheet.
   const handling = useRef(false);
   const lastCode = useRef('');
+  const lastSource = useRef('manual');
+  // Bumped every time the sheet opens or closes. A lookup that comes back
+  // after the pharmacist has backed out (Android Back closes the modal even
+  // while it is busy) belongs to a sheet that no longer exists and is dropped,
+  // instead of opening a prescription or recording a verdict nobody saw.
+  const attempt = useRef(0);
 
   const prompt = PROMPTS[kind] || PROMPTS.rx;
 
   useEffect(() => {
+    attempt.current += 1;
     if (!open) return;
     setManual('');
     setVerdict(null);
@@ -92,15 +99,23 @@ export default function ScanButton({
     handling.current = false;
   }, [open]);
 
+  const closeSheet = () => {
+    handling.current = false;
+    setOpen(false);
+  };
+
   const resolve = async (code, source) => {
     if (handling.current || !code) return;
+    const mine = attempt.current;
     handling.current = true;
     lastCode.current = code;
+    lastSource.current = source;
     setBusy(true);
     setCameraOn(false);
 
     try {
       const next = await onResolve(code, source);
+      if (mine !== attempt.current) return;
       setVerdict(next);
       onVerdict?.(next, code, source);
 
@@ -110,6 +125,7 @@ export default function ScanButton({
         setOpen(false);
       }
     } catch (e) {
+      if (mine !== attempt.current) return;
       const failed = {
         severity: SEVERITY.STOP,
         blocking: true,
@@ -119,8 +135,11 @@ export default function ScanButton({
       setVerdict(failed);
       onVerdict?.(failed, code, source);
     } finally {
-      setBusy(false);
-      handling.current = false;
+      // A stale lookup must not unlock a newer sheet's in-flight one.
+      if (mine === attempt.current) {
+        setBusy(false);
+        handling.current = false;
+      }
     }
   };
 
@@ -158,7 +177,7 @@ export default function ScanButton({
         <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>{title || prompt.title}</Text>
       </Pressable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={closeSheet}>
         <View style={styles.backdrop}>
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>{prompt.title}</Text>
@@ -228,7 +247,7 @@ export default function ScanButton({
 
             <View style={styles.actions}>
               <View style={styles.action}>
-                <SecondaryButton title="Close" onPress={() => setOpen(false)} disabled={busy} />
+                <SecondaryButton title="Close" onPress={closeSheet} disabled={busy} />
               </View>
               {verdict?.severity === SEVERITY.WARN ? (
                 <>
@@ -241,7 +260,7 @@ export default function ScanButton({
                     <PrimaryButton
                       title="Continue anyway"
                       onPress={() => {
-                        onAccept?.(verdict, lastCode.current, 'manual');
+                        onAccept?.(verdict, lastCode.current, lastSource.current);
                         setOpen(false);
                       }}
                     />
