@@ -46,6 +46,19 @@ const PROMPTS = {
     hint: 'Scan the barcode on the medicine pack, or type the lot number.',
     placeholder: 'Lot number or barcode',
   },
+  // Phase 13: receiving a delivery. A GS1 code fills the medicine, lot and
+  // expiry from one scan; a plain product barcode fills the medicine.
+  receive: {
+    title: 'Scan the delivered pack',
+    hint: 'Scan the 2D code or barcode on the box. Lot and expiry are read from it when the code carries them.',
+    placeholder: 'Barcode or lot number',
+  },
+  // Phase 13: counting a shelf. The scan finds the line on the count sheet.
+  count: {
+    title: 'Scan to find the line',
+    hint: 'Scan the pack on the shelf to jump to its line on the count sheet, or type the lot number.',
+    placeholder: 'Lot number or barcode',
+  },
 };
 
 export default function ScanButton({

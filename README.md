@@ -7,6 +7,7 @@ USIntellix HMS pharmacy backend.
 - **Full phase list:** [PHASES.md](PHASES.md) — 15 phases, every endpoint mapped
 - **Phase 0:** [PHASE-0-STATUS.md](PHASE-0-STATUS.md) — environment readiness
 - **Phase 10:** [PHASE-10-STATUS.md](PHASE-10-STATUS.md) — hardening, data-integrity and audit findings
+- **Phase 13:** [PHASE-13-STATUS.md](PHASE-13-STATUS.md) — shelf-side inventory (receive, transfers, counts, quarantine, recalls) and the pharmacist role decision
 - **For the counter:** [docs/COUNTER-CARD.md](docs/COUNTER-CARD.md) · [docs/UAT-SCRIPT.md](docs/UAT-SCRIPT.md) · [docs/SOAK-TEST.md](docs/SOAK-TEST.md) · [tools/KIOSK-SETUP.md](tools/KIOSK-SETUP.md)
 - **Current state: every phase up to 10 is built.** What is left before Milestone 1
   needs the world, not the keyboard: a tablet, HTTPS, a two-hour soak and
@@ -313,17 +314,20 @@ src/
 ├── api/          client.js (cookie jar + typed envelope), auth, dispensing, inventory,
 │               scan, verification, reports; and the pure logic modules — authFlow,
 │               queueViews, dispenseDraft, secondCheck, scanVerdict, payment,
-│               refills, reportViews, crashLog
+│               refills, reportViews, inventoryViews, crashLog
 ├── components/   SplitView, DataTable, NumPad, ScanButton, SideNav, Badge,
 │               ConnectionBanner, Form, AuthFlow, IdentityBar, SafetyHeader, ViewTabs,
 │               DispenseSheet, LotPicker, ReasonPrompt, CheckSheet, PaymentSheet,
-│               ChargeSlipSheet, ReportBits, ErrorBoundary
+│               ChargeSlipSheet, ReportBits, InventoryBits, ErrorBoundary
 ├── constants/    config.js (API host), theme.js (design tokens + safety colours)
 ├── hooks/        useIdleTimer.js
 ├── navigation/   AppShell.js — rail + routed content
-├── query/        queryClient.js — react-query defaults; dispensing and report queries
-├── screens/      Login, Lock, Queue, PrescriptionDetail, Verify, Reports, Diagnostics
+├── query/        queryClient.js — react-query defaults; dispensing, report and inventory queries
+├── screens/      Login, Lock, Queue, PrescriptionDetail, Verify, Inventory, Reports, Diagnostics
+│   └── inventory/  Receive, Transfers, Counts, Quarantine, Recalls, Destroyed panels
 └── store/        session.js — who is signed in
+
+tests/            inventoryViews.test.mjs — `npm test` (node:test, no extra dependencies)
 
 plugins/          withKioskAndroid.js — lock-task attributes on the main activity
 tools/            verify_dispense_integrity.php · KIOSK-SETUP.md

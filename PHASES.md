@@ -255,14 +255,16 @@ verified by DB comparison, not screenshot.
 ## Phase 13 — ○ Pharmacy inventory on the tablet
 *Stock work that is genuinely better standing at the shelf than at a desk.*
 
+*Status: [PHASE-13-STATUS.md](PHASE-13-STATUS.md). All six built; destruction is read-only by decision. Not yet run on a device or against the live database.*
+
 | # | Sub-phase | Endpoint |
 | --- | --- | --- |
-| 13.1 | Scan-driven goods receipt | `POST /drug-inventory/receive`. |
-| 13.2 | Stock transfer | `POST /drug-inventory/transfer`. |
-| 13.3 | Stock / cycle count | Scanner-driven (schema `231_stock_counts`). |
-| 13.4 | Near-expiry quarantine | `GET /drug-inventory/quarantine`, `/scan`, `/release`, `/logs`. |
-| 13.5 | Recall sweeps | `GET /drug-inventory/recalls`, `/recalls/detail`, `POST /recalls/status`. |
-| 13.6 | Destruction records | `POST /drug-inventory/destroy`, `GET /destroyed`. |
+| 13.1 | Scan-driven goods receipt | **Done.** `POST /drug-inventory/receive`; GS1 pack codes fill medicine, lot and expiry. ⚠️ pharmacist grant added. |
+| 13.2 | Stock transfer | **Done**, on `/stock-transfers` (send → in transit → receive, shortfalls with a reason), not the instant `POST /drug-inventory/transfer`. |
+| 13.3 | Stock / cycle count | **Done.** `/stock-counts`: blind count, scan to line, found stock. Approval stays admin/accountant on the desktop. ⚠️ pharmacist added to `COUNTER_ROLES`. |
+| 13.4 | Near-expiry quarantine | **Done.** `GET /drug-inventory/quarantine`, `/logs`; `POST /scan`, `/release` (not for expired lots). ⚠️ pharmacist grant added. |
+| 13.5 | Recall sweeps | **Done.** `GET /drug-inventory/recalls`, `/recalls/detail`, `POST /recalls/status` (forward only; patient count, no names). ⚠️ pharmacist grant added. |
+| 13.6 | Destruction records | **Read-only.** `GET /destroyed`. `POST /drug-inventory/destroy` stays admin-only. |
 
 ---
 

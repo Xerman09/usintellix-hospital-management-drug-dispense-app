@@ -8,6 +8,7 @@ import IdentityBar from '../components/IdentityBar';
 import QueueScreen from '../screens/QueueScreen';
 import VerifyScreen from '../screens/VerifyScreen';
 import ReportsScreen from '../screens/ReportsScreen';
+import InventoryScreen from '../screens/InventoryScreen';
 import DiagnosticsScreen from '../screens/DiagnosticsScreen';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { useSession } from '../store/session';
@@ -28,6 +29,7 @@ const Stack = createNativeStackNavigator();
 const SECTIONS = [
   { key: 'Queue', label: 'Queue', glyph: '☰' },
   { key: 'Verify', label: 'Verify', glyph: '✓' },
+  { key: 'Inventory', label: 'Stock', glyph: '▦' },
   { key: 'Reports', label: 'Reports', glyph: '▤' },
   { key: 'Diagnostics', label: 'Status', glyph: '⚙' },
 ];
@@ -98,6 +100,7 @@ export default function AppShell() {
             <Stack.Navigator screenOptions={{ headerShown: false }}>
               <Stack.Screen name="Queue" component={QueueScreen} />
               <Stack.Screen name="Verify" component={VerifyScreen} />
+              <Stack.Screen name="Inventory" component={InventoryScreen} />
               <Stack.Screen name="Reports" component={ReportsScreen} />
               <Stack.Screen name="Diagnostics" component={DiagnosticsScreen} />
             </Stack.Navigator>
