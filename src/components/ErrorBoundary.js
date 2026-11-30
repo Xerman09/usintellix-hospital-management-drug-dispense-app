@@ -57,7 +57,7 @@ export default class ErrorBoundary extends React.Component {
           <Text style={styles.body}>
             Anything already saved is safe — a dispensing is only recorded once the
             pharmacy server has confirmed it. If you were in the middle of giving a
-            medicine, reload and check the prescription's history before giving it
+            medicine, reload and check the prescription&rsquo;s history before giving it
             again.
           </Text>
 
