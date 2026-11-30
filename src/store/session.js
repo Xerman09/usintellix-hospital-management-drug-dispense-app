@@ -2,6 +2,21 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { AuthService } from '../api/auth';
 import { stepForUser, STEP } from '../api/authFlow';
 import { clearSession, loadSession, onUnauthorized } from '../api/client';
+import { queryClient } from '../query/queryClient';
+
+/**
+ * Drop every cached server response: the queue, prescriptions (patient names,
+ * medicines), reports, stock.
+ *
+ * Called whenever the session ends or changes hands. The cache used to outlive
+ * sign-out for its 5-minute gcTime, so the next pharmacist to sign in on the
+ * shared tablet was shown the previous one's queue and prescriptions until the
+ * refetch landed -- or for good, if that refetch failed.
+ */
+function forgetServerData() {
+  queryClient.cancelQueries();
+  queryClient.clear();
+}
 
 /**
  * Who is signed in on this tablet, and whether the screen is locked.
@@ -68,11 +83,14 @@ export function SessionProvider({ children }) {
   }, []);
 
   const signIn = useCallback((nextUser) => {
+    // A fresh sign-in starts from an empty cache, whoever was here before.
+    forgetServerData();
     setUser(nextUser);
     setLocked(false);
   }, []);
 
   const signOut = useCallback(async () => {
+    forgetServerData();
     await AuthService.logout();
     setUser(null);
     setLocked(false);
@@ -83,13 +101,21 @@ export function SessionProvider({ children }) {
   }, [user]);
 
   const unlock = useCallback((nextUser) => {
-    if (nextUser) setUser(nextUser);
+    if (nextUser) {
+      // The lock screen pins the username, but if the account that came back
+      // is somehow not the one that locked, its data must not carry over.
+      setUser((prev) => {
+        if (prev && Number(prev.id) !== Number(nextUser.id)) forgetServerData();
+        return nextUser;
+      });
+    }
     setLocked(false);
   }, []);
 
   /** A 401 from anywhere ends the session, so every screen reacts the same way. */
   useEffect(() => {
     onUnauthorized(async () => {
+      forgetServerData();
       await clearSession();
       setUser(null);
       setLocked(false);
