@@ -181,7 +181,15 @@ export async function apiRequest(endpoint, options = {}) {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort('timeout'), CONFIG.REQUEST_TIMEOUT_MS);
-  if (signal) signal.addEventListener?.('abort', () => controller.abort());
+  // Forward a caller's abort, and take the listener off again when this
+  // request is over: it used to stay on the caller's signal for good, one more
+  // per request that shared it.
+  const forwardAbort = () => controller.abort();
+  if (signal) signal.addEventListener?.('abort', forwardAbort);
+  const finish = () => {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener?.('abort', forwardAbort);
+  };
 
   let response;
   try {
@@ -205,11 +213,10 @@ export async function apiRequest(endpoint, options = {}) {
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
   } catch (error) {
-    clearTimeout(timer);
+    finish();
     const kind = controller.signal.aborted ? 'timeout' : 'network';
     return { ok: false, data: null, payload: {}, message: messageForKind(kind), errorKind: kind, httpStatus: 0 };
   }
-  clearTimeout(timer);
 
   // Keep the session cookie the server hands back. The checker's cookie stays
   // in memory -- persisting it would outlive the check and could be restored
@@ -223,8 +230,28 @@ export async function apiRequest(endpoint, options = {}) {
     }
   }
 
+  // The timeout covers reading the body too. It used to be cleared as soon as
+  // the headers arrived, so a reply that stalled mid-body left the caller (a
+  // Dispense button, say) spinning forever, and a body that failed to read
+  // threw out of apiRequest instead of coming back as an ApiResult.
   let payload = null;
-  const raw = await response.text();
+  let raw;
+  try {
+    raw = await response.text();
+  } catch (error) {
+    finish();
+    const kind = controller.signal.aborted ? 'timeout' : 'network';
+    return {
+      ok: false,
+      data: null,
+      payload: {},
+      // The server DID answer, so whatever was sent may have been saved.
+      message: 'The hospital server answered but its reply did not arrive in full. Check whether this was saved before trying again.',
+      errorKind: kind,
+      httpStatus: response.status,
+    };
+  }
+  finish();
   if (raw) {
     try {
       payload = JSON.parse(raw);
